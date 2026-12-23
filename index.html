@@ -45,6 +45,8 @@ select{font-size:17px;padding:10px;border-radius:12px;border:2px solid var(--acc
 .cell.sel{background:var(--sel);}
 .cell.inword{background:color-mix(in srgb,var(--sel) 45%,var(--cell));}
 .cell.hinted{background:var(--hint);}
+.cell.preopen{background:#d8f3dc;}
+@media (prefers-color-scheme: dark){.cell.preopen{background:#2e5c3a;}}
 .cell .num{position:absolute;top:1px;left:2px;font-size:10px;font-weight:normal;color:var(--muted);}
 .outline{position:absolute;border:3px solid #1d4e89;border-radius:4px;pointer-events:none;z-index:2;}
 .outline.down{border-color:#8e2a5c;}
@@ -122,7 +124,28 @@ var GRADE_NAMES={'5':'英検5級','4':'英検4級','2':'英検2級','pre1':'英�
 var grade=localStorage.getItem('cw-en-grade')||'5';
 if(!GRADES[grade])grade='5';
 var face=parseInt(localStorage.getItem('cw-en-face-'+grade)||'1',10)||1;
-var puzzle=null,placed={},hintCells={},sel=null,dir='across',pickedTile=null,showAnswers=false;
+var puzzle=null,placed={},hintCells={},preCells={},sel=null,dir='across',pickedTile=null,showAnswers=false;
+function preOpenCells(){
+  var cells={},cross={};
+  puzzle.words.forEach(function(w){
+    var dx=w.d==='across'?1:0,dy=w.d==='down'?1:0;
+    for(var i=0;i<w.a.length;i++){
+      var k=cellKey(w.x+dx*i,w.y+dy*i);
+      if(cells[k])cross[k]=true;
+      cells[k]=w.a[i];
+    }
+  });
+  var seed=0,s=grade+'-'+face;
+  for(var i=0;i<s.length;i++)seed=(seed*31+s.charCodeAt(i))>>>0;
+  function rnd(){seed=(seed*1103515245+12345)>>>0;return seed/4294967296;}
+  function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(rnd()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+  var crossKeys=shuffle(Object.keys(cross));
+  var otherKeys=shuffle(Object.keys(cells).filter(function(k){return !cross[k];}));
+  var picked=crossKeys.slice(0,3).concat(otherKeys).slice(0,5);
+  var r={};
+  picked.forEach(function(k){r[k]=cells[k];});
+  return r;
+}
 var loaded={};
 function $(id){return document.getElementById(id);}
 function storeKey(){return 'cw-en-progress-'+grade+'-'+face;}
@@ -188,6 +211,7 @@ function render(){
       else{
         c.className='cell';
         if(hintCells[cellKey(x,y)])c.classList.add('hinted');
+        if(preCells[cellKey(x,y)])c.classList.add('preopen');
         if(activeWord){
           var dx=activeWord.d==='across'?1:0,dy=activeWord.d==='down'?1:0;
           for(var i=0;i<activeWord.a.length;i++)
@@ -280,7 +304,7 @@ function tapCell(x,y){
   if(sel&&sel.x===x&&sel.y===y){
     var r=wordsAt(x,y);
     if(r.across&&r.down)dir=(dir==='across')?'down':'across';
-    else if(placed[cellKey(x,y)]&&!hintCells[cellKey(x,y)]){
+    else if(placed[cellKey(x,y)]&&!hintCells[cellKey(x,y)]&&!preCells[cellKey(x,y)]){
       delete placed[cellKey(x,y)];saveProgress({});checkClear(false);
     }
   }else{
@@ -291,7 +315,7 @@ function tapCell(x,y){
   render();
 }
 function placeAt(x,y,ch){
-  if(hintCells[cellKey(x,y)])return;
+  if(hintCells[cellKey(x,y)]||preCells[cellKey(x,y)])return;
   placed[cellKey(x,y)]=ch;
   pickedTile=null;
   saveProgress({});
@@ -338,6 +362,8 @@ function openFace(){
     puzzle=window.CW_DATA[grade][face-1];
     var p=loadProgress();
     placed=p.placed||{};hintCells=p.hintCells||{};
+    preCells=preOpenCells();
+    Object.keys(preCells).forEach(function(k){placed[k]=preCells[k];});
     sel=null;pickedTile=null;showAnswers=false;dir='across';
     var first=puzzle.words[0];
     if(first)sel={x:first.x,y:first.y};
@@ -356,6 +382,7 @@ $('gradeSel').onchange=function(){
 $('hintBtn').onclick=function(){
   if(!sel)return;
   var k=cellKey(sel.x,sel.y);
+  if(preCells[k])return;
   placed[k]=answerAt(sel.x,sel.y);
   hintCells[k]=true;
   saveProgress({hintUsed:true});
@@ -364,8 +391,9 @@ $('hintBtn').onclick=function(){
 $('checkBtn').onclick=function(){if(!checkClear(true))render();else render();};
 $('clearBtn').onclick=function(){
   placed={};hintCells={};pickedTile=null;
+  Object.keys(preCells).forEach(function(k){placed[k]=preCells[k];});
   var p=loadProgress();
-  localStorage.setItem(storeKey(),JSON.stringify({star:!!p.star}));
+  localStorage.setItem(storeKey(),JSON.stringify({star:!!p.star,placed:placed,hintCells:{}}));
   $('message').textContent='';
   render();
 };
