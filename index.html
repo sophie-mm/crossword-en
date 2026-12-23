@@ -38,6 +38,7 @@ select{font-size:17px;padding:10px;border-radius:12px;border:2px solid var(--acc
 .clueCard.active{border-color:var(--accent);}
 .clueCard b{color:var(--accent);}
 #boardWrap{position:relative;width:100%;aspect-ratio:1;}
+#outlines{position:absolute;inset:3px;pointer-events:none;}
 #board{display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr);width:100%;height:100%;border:3px solid var(--accent);border-radius:8px;overflow:hidden;background:var(--blocked);}
 .cell{position:relative;background:var(--cell);border:1px solid #c9c9d6;display:flex;align-items:center;justify-content:center;font-size:clamp(16px,5.4vw,26px);font-weight:bold;cursor:pointer;user-select:none;text-transform:lowercase;}
 .cell.blocked{background:var(--blocked);cursor:default;}
