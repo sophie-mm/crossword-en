@@ -168,7 +168,7 @@ function clueText(w){
 function render(){
   document.body.dataset.grade=grade;
   $('gradeSel').value=grade;
-  $('faceLabel').textContent='第'+face+'面';
+  $('faceLabel').textContent=({'5':'5級','4':'4級','2':'2級','pre1':'準1級','1':'1級'})[grade]+'　第'+face+'面';
   var total=GRADES[grade],stars=0,clears=0;
   for(var f=1;f<=total;f++){
     try{var p=JSON.parse(localStorage.getItem('cw-en-progress-'+grade+'-'+f)||'{}');
