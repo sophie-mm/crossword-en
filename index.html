@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>英語クロスワード</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#e3e6fb; --accent:#6b74c9; --blocked:#f9d3e0; --cell:#ffffff;
+  --text:#2b2b3a; --muted:#6a6a7a; --tile:#ffffff; --sel:#fff3b0; --hint:#ffd166;
+}
+body[data-grade="4"]{--bg:#fde3e0;--accent:#d96a5f;--blocked:#f4b8c9;}
+body[data-grade="2"]{--bg:#dff1fb;--accent:#3d8bc2;--blocked:#f9d3e0;}
+body[data-grade="pre1"]{--bg:#eef6d8;--accent:#8aa83c;--blocked:#f9d3e0;}
+body[data-grade="1"]{--bg:#e2f3d5;--accent:#5da23c;--blocked:#f9d3e0;}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#2e3050;--accent:#aab2f0;--blocked:#8a5568;--cell:#3a3d5c;--text:#f2f2f8;--muted:#b9b9c9;--tile:#3a3d5c;--sel:#6b6420;--hint:#b8860b;}
+  body[data-grade="4"]{--bg:#4a2c2c;--accent:#f0a49a;--blocked:#8a5568;}
+  body[data-grade="2"]{--bg:#24404f;--accent:#8fcbe8;--blocked:#8a5568;}
+  body[data-grade="pre1"]{--bg:#3d4423;--accent:#c4dc8a;--blocked:#8a5568;}
+  body[data-grade="1"]{--bg:#2c4423;--accent:#a5dd8a;--blocked:#8a5568;}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;}
+main{max-width:560px;margin:0 auto;padding:12px 12px 32px;}
+header{display:flex;align-items:center;gap:10px;}
+header img{width:44px;height:44px;border-radius:10px;}
+h1{font-size:22px;margin:0;}
+#faceLabel{font-size:15px;color:var(--muted);margin-left:2px;}
+.controls{display:flex;gap:8px;align-items:center;margin:12px 0;}
+select{font-size:17px;padding:10px;border-radius:12px;border:2px solid var(--accent);background:var(--cell);color:var(--text);}
+#starCount{font-size:16px;font-weight:bold;}
+.clueCards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;}
+.clueCard{background:var(--cell);border:2px solid transparent;border-radius:12px;padding:8px 10px;min-height:56px;cursor:pointer;font-size:15px;line-height:1.45;}
+.clueCard.active{border-color:var(--accent);}
+.clueCard b{color:var(--accent);}
+#boardWrap{position:relative;width:100%;aspect-ratio:1;}
+#board{display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr);width:100%;height:100%;border:3px solid var(--accent);border-radius:8px;overflow:hidden;background:var(--blocked);}
+.cell{position:relative;background:var(--cell);border:1px solid #c9c9d6;display:flex;align-items:center;justify-content:center;font-size:clamp(16px,5.4vw,26px);font-weight:bold;cursor:pointer;user-select:none;text-transform:lowercase;}
+.cell.blocked{background:var(--blocked);cursor:default;}
+.cell.sel{background:var(--sel);}
+.cell.inword{background:color-mix(in srgb,var(--sel) 45%,var(--cell));}
+.cell.hinted{background:var(--hint);}
+.cell .num{position:absolute;top:1px;left:2px;font-size:10px;font-weight:normal;color:var(--muted);}
+.outline{position:absolute;border:3px solid #111;border-radius:4px;pointer-events:none;z-index:2;}
+#tiles{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 6px;}
+.tile{min-width:46px;height:52px;padding:2px 6px;background:var(--tile);border:2px solid var(--accent);border-radius:12px;font-size:22px;font-weight:bold;color:var(--text);cursor:pointer;position:relative;}
+.tile small{position:absolute;top:1px;right:5px;font-size:11px;color:var(--muted);font-weight:normal;}
+.tile.zero{opacity:.35;}
+.tile.picked{background:var(--sel);}
+.buttons{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;}
+.buttons button{flex:1 1 22%;min-height:52px;font-size:16px;font-weight:bold;border-radius:14px;border:2px solid var(--accent);background:var(--cell);color:var(--text);cursor:pointer;padding:6px 2px;}
+.buttons button.on{background:var(--accent);color:#fff;}
+#message{min-height:28px;font-size:17px;font-weight:bold;text-align:center;margin:8px 0;}
+.clueLists{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px;font-size:15px;line-height:1.5;}
+.clueLists h2{font-size:17px;margin:4px 0;color:var(--accent);}
+.clueLists div{margin:3px 0;cursor:pointer;}
+.clueLists .ans{color:var(--accent);font-weight:bold;}
+nav{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:22px;flex-wrap:wrap;}
+nav button{min-height:52px;padding:8px 16px;font-size:16px;font-weight:bold;border-radius:14px;border:2px solid var(--accent);background:var(--cell);color:var(--text);cursor:pointer;}
+nav button:disabled{opacity:.35;}
+nav input{width:72px;height:52px;font-size:17px;text-align:center;border-radius:12px;border:2px solid var(--accent);background:var(--cell);color:var(--text);}
+#faceList{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:10;}
+#faceList.open{display:flex;}
+#faceListBox{background:var(--cell);color:var(--text);border-radius:16px;padding:16px;width:min(92vw,460px);max-height:82vh;overflow:auto;}
+#faceListBox h2{margin:0 0 10px;font-size:18px;}
+#faceGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
+#faceGrid button{min-height:52px;font-size:16px;border-radius:12px;border:2px solid var(--accent);background:var(--bg);color:var(--text);cursor:pointer;}
+#closeList{width:100%;margin-top:12px;min-height:52px;font-size:16px;font-weight:bold;border-radius:14px;border:2px solid var(--accent);background:var(--cell);color:var(--text);cursor:pointer;}
+</style>
+</head>
+<body data-grade="5">
+<main>
+<header><img src="icon-192.png" alt=""><h1>英語クロスワード</h1><span id="faceLabel"></span></header>
+<div class="controls">
+<select id="gradeSel" aria-label="級を選ぶ">
+<option value="5">英検5級（30面）</option>
+<option value="4">英検4級（30面）</option>
+<option value="3" disabled>英検3級（準備中）</option>
+<option value="pre2" disabled>英検準2級（準備中）</option>
+<option value="2">英検2級（50面）</option>
+<option value="pre1">英検準1級（50面）</option>
+<option value="1">英検1級（100面）</option>
+</select>
+<span id="starCount"></span>
+</div>
+<div class="clueCards">
+<div class="clueCard" id="clueAcross"></div>
+<div class="clueCard" id="clueDown"></div>
+</div>
+<div id="boardWrap"><div id="board"></div><div id="outlines"></div></div>
+<div id="tiles"></div>
+<div class="buttons">
+<button id="hintBtn">ヒント</button>
+<button id="checkBtn">答え合わせ</button>
+<button id="clearBtn">全部消す</button>
+<button id="answerBtn">答えを見る</button>
+</div>
+<div id="message"></div>
+<div class="clueLists">
+<div><h2>ヨコのヒント</h2><div id="listAcross"></div></div>
+<div><h2>タテのヒント</h2><div id="listDown"></div></div>
+</div>
+<nav>
+<button id="prevBtn">前の面</button>
+<input id="jumpInput" type="number" min="1" inputmode="numeric" aria-label="面の番号">
+<button id="jumpBtn">面へ飛ぶ</button>
+<button id="nextBtn">次の面</button>
+<button id="listBtn">面一覧</button>
+</nav>
+</main>
+<div id="faceList"><div id="faceListBox"><h2 id="faceListTitle"></h2><div id="faceGrid"></div><button id="closeList">閉じる</button></div></div>
+<script>
+'use strict';
+var GRADES={'5':30,'4':30,'2':50,'pre1':50,'1':100};
+var GRADE_NAMES={'5':'英検5級','4':'英検4級','2':'英検2級','pre1':'英検準1級','1':'英検1級'};
+var grade=localStorage.getItem('cw-en-grade')||'5';
+if(!GRADES[grade])grade='5';
+var face=parseInt(localStorage.getItem('cw-en-face-'+grade)||'1',10)||1;
+var puzzle=null,placed={},hintCells={},sel=null,dir='across',pickedTile=null,showAnswers=false;
+var loaded={};
+function $(id){return document.getElementById(id);}
+function storeKey(){return 'cw-en-progress-'+grade+'-'+face;}
+function loadProgress(){
+  try{return JSON.parse(localStorage.getItem(storeKey())||'{}');}catch(e){return {};}
+}
+function saveProgress(patch){
+  var p=loadProgress();
+  for(var k in patch)p[k]=patch[k];
+  p.placed=placed;p.hintCells=hintCells;
+  localStorage.setItem(storeKey(),JSON.stringify(p));
+  return p;
+}
+function ensureData(g,cb){
+  if(window.CW_DATA&&window.CW_DATA[g]){cb();return;}
+  if(loaded[g]){cb();return;}
+  var s=document.createElement('script');
+  s.src='data-'+g+'.js';
+  s.onload=function(){loaded[g]=true;cb();};
+  s.onerror=function(){$('message').textContent='読み込みに失敗しました。もう一度開いてみてね。';};
+  document.head.appendChild(s);
+}
+function wordsAt(x,y){
+  var r={across:null,down:null};
+  puzzle.words.forEach(function(w){
+    var dx=w.d==='across'?1:0,dy=w.d==='down'?1:0;
+    for(var i=0;i<w.a.length;i++)if(w.x+dx*i===x&&w.y+dy*i===y)r[w.d]=w;
+  });
+  return r;
+}
+function cellKey(x,y){return x+','+y;}
+function answerAt(x,y){
+  var r=null;
+  puzzle.words.forEach(function(w){
+    var dx=w.d==='across'?1:0,dy=w.d==='down'?1:0;
+    for(var i=0;i<w.a.length;i++)if(w.x+dx*i===x&&w.y+dy*i===y)r=w.a[i];
+  });
+  return r;
+}
+function clueText(w){
+  return (w.d==='across'?'ヨコ':'タテ')+w.n+' ('+w.a.length+' words)　'+w.h;
+}
+function render(){
+  document.body.dataset.grade=grade;
+  $('gradeSel').value=grade;
+  $('faceLabel').textContent='第'+face+'面';
+  var total=GRADES[grade],stars=0,clears=0;
+  for(var f=1;f<=total;f++){
+    try{var p=JSON.parse(localStorage.getItem('cw-en-progress-'+grade+'-'+f)||'{}');
+      if(p.star)stars++;if(p.cleared)clears++;}catch(e){}
+  }
+  $('starCount').textContent='★ '+stars+' / '+total;
+  var board=$('board');board.innerHTML='';
+  var nums={};
+  puzzle.words.forEach(function(w){nums[cellKey(w.x,w.y)]=w.n;});
+  var selWords=sel?wordsAt(sel.x,sel.y):{across:null,down:null};
+  var activeWord=selWords[dir]||selWords.across||selWords.down;
+  for(var y=0;y<10;y++)for(var x=0;x<10;x++){
+    (function(x,y){
+      var c=document.createElement('div');
+      var ans=answerAt(x,y);
+      if(!ans){c.className='cell blocked';}
+      else{
+        c.className='cell';
+        if(hintCells[cellKey(x,y)])c.classList.add('hinted');
+        if(activeWord){
+          var dx=activeWord.d==='across'?1:0,dy=activeWord.d==='down'?1:0;
+          for(var i=0;i<activeWord.a.length;i++)
+            if(activeWord.x+dx*i===x&&activeWord.y+dy*i===y)c.classList.add('inword');
+        }
+        if(sel&&sel.x===x&&sel.y===y)c.classList.add('sel');
+        if(nums[cellKey(x,y)]){var n=document.createElement('span');n.className='num';n.textContent=nums[cellKey(x,y)];c.appendChild(n);}
+        var t=document.createElement('span');t.textContent=placed[cellKey(x,y)]||'';c.appendChild(t);
+        c.onclick=function(){tapCell(x,y);};
+      }
+      board.appendChild(c);
+    })(x,y);
+  }
+  var ol=$('outlines');ol.innerHTML='';
+  puzzle.words.forEach(function(w){
+    var o=document.createElement('div');o.className='outline';
+    var wCells=w.d==='across'?w.a.length:1,hCells=w.d==='down'?w.a.length:1;
+    o.style.left='calc('+(w.x*10)+'% + 1px)';
+    o.style.top='calc('+(w.y*10)+'% + 1px)';
+    o.style.width='calc('+(wCells*10)+'% - 2px)';
+    o.style.height='calc('+(hCells*10)+'% - 2px)';
+    ol.appendChild(o);
+  });
+  renderClueCard('clueAcross',selWords.across,'across');
+  renderClueCard('clueDown',selWords.down,'down');
+  renderTiles();
+  renderLists();
+  $('prevBtn').disabled=face<=1;
+  $('nextBtn').disabled=face>=total;
+  $('jumpInput').value=face;
+  $('answerBtn').classList.toggle('on',showAnswers);
+}
+function renderClueCard(id,w,d){
+  var el=$(id);
+  el.className='clueCard'+(dir===d&&w?' active':'');
+  el.innerHTML=w?('<b>'+(d==='across'?'ヨコ':'タテ')+w.n+' ('+w.a.length+' words)</b><br>'+escapeHtml(w.h)):'';
+  el.onclick=function(){if(w){dir=d;render();}};
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function neededCounts(){
+  var need={},used={};
+  puzzle.words.forEach(function(w){
+    var dx=w.d==='across'?1:0,dy=w.d==='down'?1:0;
+    for(var i=0;i<w.a.length;i++){
+      var k=cellKey(w.x+dx*i,w.y+dy*i);
+      if(!need[k]){need[k]=w.a[i];}
+    }
+  });
+  var counts={};
+  Object.keys(need).forEach(function(k){counts[need[k]]=(counts[need[k]]||0)+1;});
+  Object.keys(placed).forEach(function(k){if(placed[k])used[placed[k]]=(used[placed[k]]||0)+1;});
+  return{counts:counts,used:used};
+}
+function renderTiles(){
+  var nc=neededCounts(),box=$('tiles');box.innerHTML='';
+  Object.keys(nc.counts).sort().forEach(function(ch){
+    var left=nc.counts[ch]-(nc.used[ch]||0);
+    var b=document.createElement('button');
+    b.className='tile'+(left<=0?' zero':'')+(pickedTile===ch?' picked':'');
+    b.innerHTML=ch+'<small>×'+left+'</small>';
+    b.onclick=function(){tapTile(ch,left);};
+    box.appendChild(b);
+  });
+}
+function renderLists(){
+  ['across','down'].forEach(function(d){
+    var box=$(d==='across'?'listAcross':'listDown');box.innerHTML='';
+    puzzle.words.filter(function(w){return w.d===d;})
+      .sort(function(a,b){return a.n-b.n;})
+      .forEach(function(w){
+        var div=document.createElement('div');
+        div.innerHTML=escapeHtml(clueText(w))+(showAnswers?'　<span class="ans">'+w.a+'</span>':'');
+        div.onclick=function(){sel={x:w.x,y:w.y};dir=d;render();window.scrollTo({top:0,behavior:'smooth'});};
+        box.appendChild(div);
+      });
+  });
+}
+function tapTile(ch,left){
+  if(sel&&left>0){placeAt(sel.x,sel.y,ch);return;}
+  pickedTile=(pickedTile===ch)?null:ch;
+  render();
+}
+function tapCell(x,y){
+  if(pickedTile){
+    var nc=neededCounts();
+    if((nc.counts[pickedTile]-(nc.used[pickedTile]||0))>0||placed[cellKey(x,y)]){
+      sel={x:x,y:y};placeAt(x,y,pickedTile);return;
+    }
+  }
+  if(sel&&sel.x===x&&sel.y===y){
+    var r=wordsAt(x,y);
+    if(r.across&&r.down)dir=(dir==='across')?'down':'across';
+    else if(placed[cellKey(x,y)]&&!hintCells[cellKey(x,y)]){
+      delete placed[cellKey(x,y)];saveProgress({});checkClear(false);
+    }
+  }else{
+    sel={x:x,y:y};
+    var r2=wordsAt(x,y);
+    if(!r2[dir])dir=r2.across?'across':'down';
+  }
+  render();
+}
+function placeAt(x,y,ch){
+  if(hintCells[cellKey(x,y)])return;
+  placed[cellKey(x,y)]=ch;
+  pickedTile=null;
+  saveProgress({});
+  checkClear(false);
+  render();
+}
+function isComplete(){
+  var ok=true;
+  puzzle.words.forEach(function(w){
+    var dx=w.d==='across'?1:0,dy=w.d==='down'?1:0;
+    for(var i=0;i<w.a.length;i++)
+      if(placed[cellKey(w.x+dx*i,w.y+dy*i)]!==w.a[i])ok=false;
+  });
+  return ok;
+}
+function filledCount(){
+  var cells={};
+  puzzle.words.forEach(function(w){
+    var dx=w.d==='across'?1:0,dy=w.d==='down'?1:0;
+    for(var i=0;i<w.a.length;i++)cells[cellKey(w.x+dx*i,w.y+dy*i)]=true;
+  });
+  var total=Object.keys(cells).length,filled=0;
+  Object.keys(cells).forEach(function(k){if(placed[k])filled++;});
+  return{total:total,filled:filled};
+}
+function checkClear(announce){
+  var p=loadProgress();
+  if(isComplete()){
+    var star=!p.hintUsed&&!p.answerUsed;
+    saveProgress({cleared:true,star:!!(p.star||star)});
+    $('message').textContent=star?'クリア！★ ヒントなしで全部できたね！':'クリア！✓ よくできました！';
+    return true;
+  }
+  if(announce){
+    var fc=filledCount();
+    $('message').textContent=fc.filled<fc.total?
+      ('まだ '+(fc.total-fc.filled)+' マス空いてるよ。'):
+      '全部入ってるけど、どこか違うみたい。';
+  }
+  return false;
+}
+function openFace(){
+  ensureData(grade,function(){
+    puzzle=window.CW_DATA[grade][face-1];
+    var p=loadProgress();
+    placed=p.placed||{};hintCells=p.hintCells||{};
+    sel=null;pickedTile=null;showAnswers=false;dir='across';
+    var first=puzzle.words[0];
+    if(first)sel={x:first.x,y:first.y};
+    $('message').textContent=p.cleared?(p.star?'クリア済み ★':'クリア済み ✓'):'';
+    localStorage.setItem('cw-en-grade',grade);
+    localStorage.setItem('cw-en-face-'+grade,String(face));
+    render();
+  });
+}
+$('gradeSel').onchange=function(){
+  grade=this.value;
+  face=parseInt(localStorage.getItem('cw-en-face-'+grade)||'1',10)||1;
+  if(face>GRADES[grade])face=1;
+  openFace();
+};
+$('hintBtn').onclick=function(){
+  if(!sel)return;
+  var k=cellKey(sel.x,sel.y);
+  placed[k]=answerAt(sel.x,sel.y);
+  hintCells[k]=true;
+  saveProgress({hintUsed:true});
+  checkClear(false);render();
+};
+$('checkBtn').onclick=function(){if(!checkClear(true))render();else render();};
+$('clearBtn').onclick=function(){
+  placed={};hintCells={};pickedTile=null;
+  var p=loadProgress();
+  localStorage.setItem(storeKey(),JSON.stringify({star:!!p.star}));
+  $('message').textContent='';
+  render();
+};
+$('answerBtn').onclick=function(){
+  showAnswers=!showAnswers;
+  if(showAnswers)saveProgress({answerUsed:true});
+  render();
+};
+$('prevBtn').onclick=function(){if(face>1){face--;openFace();}};
+$('nextBtn').onclick=function(){if(face<GRADES[grade]){face++;openFace();}};
+$('jumpBtn').onclick=function(){
+  var v=parseInt($('jumpInput').value,10);
+  if(v>=1&&v<=GRADES[grade]){face=v;openFace();}
+};
+$('listBtn').onclick=function(){
+  var total=GRADES[grade],stars=0,clears=0;
+  var grid=$('faceGrid');grid.innerHTML='';
+  for(var f=1;f<=total;f++){
+    (function(f){
+      var p={};
+      try{p=JSON.parse(localStorage.getItem('cw-en-progress-'+grade+'-'+f)||'{}');}catch(e){}
+      if(p.star)stars++;if(p.cleared)clears++;
+      var b=document.createElement('button');
+      b.textContent=f+(p.star?' ★':(p.cleared?' ✓':''));
+      b.onclick=function(){face=f;$('faceList').classList.remove('open');openFace();};
+      grid.appendChild(b);
+    })(f);
+  }
+  $('faceListTitle').textContent=GRADE_NAMES[grade]+'　★ '+stars+' / '+total+'　クリア '+clears+' / '+total;
+  $('faceList').classList.add('open');
+};
+$('closeList').onclick=function(){$('faceList').classList.remove('open');};
+$('faceList').onclick=function(e){if(e.target===this)this.classList.remove('open');};
+if(face>GRADES[grade])face=1;
+openFace();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
