@@ -46,7 +46,8 @@ select{font-size:17px;padding:10px;border-radius:12px;border:2px solid var(--acc
 .cell.inword{background:color-mix(in srgb,var(--sel) 45%,var(--cell));}
 .cell.hinted{background:var(--hint);}
 .cell .num{position:absolute;top:1px;left:2px;font-size:10px;font-weight:normal;color:var(--muted);}
-.outline{position:absolute;border:3px solid #111;border-radius:4px;pointer-events:none;z-index:2;}
+.outline{position:absolute;border:3px solid #1d4e89;border-radius:4px;pointer-events:none;z-index:2;}
+.outline.down{border-color:#8e2a5c;}
 #tiles{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 6px;}
 .tile{min-width:46px;height:52px;padding:2px 6px;background:var(--tile);border:2px solid var(--accent);border-radius:12px;font-size:22px;font-weight:bold;color:var(--text);cursor:pointer;position:relative;}
 .tile small{position:absolute;top:1px;right:5px;font-size:11px;color:var(--muted);font-weight:normal;}
@@ -202,7 +203,7 @@ function render(){
   }
   var ol=$('outlines');ol.innerHTML='';
   puzzle.words.forEach(function(w){
-    var o=document.createElement('div');o.className='outline';
+    var o=document.createElement('div');o.className='outline'+(w.d==='down'?' down':'');
     var wCells=w.d==='across'?w.a.length:1,hCells=w.d==='down'?w.a.length:1;
     o.style.left='calc('+(w.x*10)+'% + 1px)';
     o.style.top='calc('+(w.y*10)+'% + 1px)';
